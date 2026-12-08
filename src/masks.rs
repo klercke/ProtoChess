@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(a1_blockers.count_ones(), 6); // Six blockers
 
         // Bishop on h8 (square 63)
-        // Since edges are exluded, this should equal the a1 table
+        // Since edges are excluded, this should equal the a1 table
         let h8_blockers = blocker_table[63];
         assert_eq!(a1_blockers, h8_blockers);
 
