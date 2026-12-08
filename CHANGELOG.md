@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.6.0](https://github.com/klercke/ProtoChess/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** gvm command will no longer work with a square ID
+
+### Features
+
+* persistent state ([4501a92](https://github.com/klercke/ProtoChess/commit/4501a92815d10e982ca61cd6432554c57ff10605))
+* persistent state ([babb543](https://github.com/klercke/ProtoChess/commit/babb5436ed4ef4708cb22dfc8152eec9b7eb4506))
+
+
+### Bug Fixes
+
+* **cli:** fen command doesnt display board ([fe61dcd](https://github.com/klercke/ProtoChess/commit/fe61dcd114647d84ae2ebbfb177463abb38b1138))
+* **cli:** fen command doesnt display board ([66a1ef8](https://github.com/klercke/ProtoChess/commit/66a1ef8d97ba284e8f7baf56bca79422fdd06ff7))
+
+
+### Documentation
+
+* **readme:** add logo to readme ([#7](https://github.com/klercke/ProtoChess/issues/7)) ([7d2b06c](https://github.com/klercke/ProtoChess/commit/7d2b06c7685ae7cc6cfb3afa314d1a708da1b9ba))
+* **readme:** note the pending rewrite and drop the gitlab badges ([8d980e5](https://github.com/klercke/ProtoChess/commit/8d980e59ca422750f78e125dba1b258162c9406d))
+* **readme:** update link to coverage report ([0658052](https://github.com/klercke/ProtoChess/commit/0658052a744b10eb44f3bd26b484228dc4ce33f9))
+* relicense under agpl-3.0-or-later with reuse ([8d980e5](https://github.com/klercke/ProtoChess/commit/8d980e59ca422750f78e125dba1b258162c9406d))
+
+
+### Refactoring
+
+* **cli:** gvm format ([f32b605](https://github.com/klercke/ProtoChess/commit/f32b6056b7ec693e94ba19557808348c4f958ff2))
+
 ## [0.5.0] - 2025-04-10
 
 ### 🚀 Features
