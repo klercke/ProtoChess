@@ -1,9 +1,9 @@
 # protochess
 
-
-[![pipeline status](https://gitlab.com/klercke/protochess/badges/main/pipeline.svg)](https://gitlab.com/klercke/protochess/-/commits/main) 
-[![coverage report](https://gitlab.com/klercke/protochess/badges/main/coverage.svg)](https://klercke.gitlab.io/protochess/coverage.html) 
-[![Latest Release](https://gitlab.com/klercke/protochess/-/badges/release.svg)](https://gitlab.com/klercke/protochess/-/releases)
+> [!IMPORTANT]
+> This project is not finished.
+> Currently, it does not even run.
+> A full rewrite is pending.
 
 Chess game/engine written in Rust
 
