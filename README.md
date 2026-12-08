@@ -1,14 +1,26 @@
-# protochess
+<h1>
+  <img src="logo.svg" alt="" height="64" align="absmiddle">
+  ProtoChess
+</h1>
+
+<!-- One-line tagline: what it is (chess game and engine, Rust). -->
 
 > [!IMPORTANT]
 > This project is not finished.
 > Currently, it does not even run.
 > A full rewrite is pending.
 
-Chess game/engine written in Rust
+[![REUSE status](https://api.reuse.software/badge/github.com/klercke/ProtoChess)](https://api.reuse.software/info/github.com/klercke/ProtoChess)
+[![CI](https://github.com/klercke/ProtoChess/actions/workflows/ci.yml/badge.svg)](https://github.com/klercke/ProtoChess/actions/workflows/ci.yml)
 
-This is a hobby project. I make no guarantees of stability, or even functionality.
+## About
 
+This is a hobby project.
+I make no guarantees of stability, or even functionality.
 I'm using this as an opportunity to learn/practice Rust, algorithms, CI/CD, and chess.
 
+## License
 
+ProtoChess is licensed under the [GNU AGPL v3.0 or later](LICENSES/AGPL-3.0-or-later.txt).
+The logo is licensed under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+The repository follows the [REUSE](https://reuse.software/) specification; see [`REUSE.toml`](REUSE.toml) for details.
