@@ -6,7 +6,7 @@ authors = ["Konnor Klercke <konnor@klercke.com>"]
 description = "A chess game/engine"
 license = "AGPL-3.0-or-later"
 publish = false
-repository = "https://github.com/klercke/protochess"
+repository = "https://github.com/klercke/ProtoChess"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 

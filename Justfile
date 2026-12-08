@@ -13,10 +13,7 @@ check:
   cargo check
 
 test:
-  cargo test --workspace --no-fail-fast
-
-pretty-test:
-  cargo pretty-test --workspace --no-fail-fast
+  cargo nextest run
 
 build:
   cargo build --release
