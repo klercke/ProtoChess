@@ -6,9 +6,9 @@
 <!-- One-line tagline: what it is (chess game and engine, Rust). -->
 
 > [!IMPORTANT]
-> This project is not finished.
-> Currently, it does not even run.
-> A full rewrite is pending.
+> This project was left unfinished due to increasing technical debt.
+> The project has been re-initialized and is currently being rewritten.
+> It does not currently run.
 
 [![REUSE status](https://api.reuse.software/badge/github.com/klercke/ProtoChess)](https://api.reuse.software/info/github.com/klercke/ProtoChess)
 [![CI](https://github.com/klercke/ProtoChess/actions/workflows/ci.yml/badge.svg)](https://github.com/klercke/ProtoChess/actions/workflows/ci.yml)
