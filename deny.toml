@@ -10,6 +10,7 @@ ignore = true
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true # Unversioned path deps between workspace crates
 
 [sources]
 unknown-registry = "deny"

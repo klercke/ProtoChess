@@ -1,16 +1,36 @@
 [package]
 name = "protochess"
-version = "0.5.0"
-edition = "2021"
-authors = ["Konnor Klercke <konnor@klercke.com>"]
+version = "0.0.0"
 description = "A chess game/engine"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+#clap = { version = "4.5.27", features = ["color", "derive"] }
+#protochess-core = { path = "crates/core" }
+
+[workspace]
+members = ["crates/core"]
+default-members = [".", "crates/core"]
+
+[workspace.package]
+authors = ["Konnor Klercke <konnor@klercke.com>"]
+edition = "2024"
 license = "AGPL-3.0-or-later"
 publish = false
 repository = "https://github.com/klercke/ProtoChess"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+[workspace.lints.rust]
+unsafe_code = "forbid"
 
-[dependencies]
-bitflags = "2.9.0"
-clap = { version = "4.5.27", features = ["color", "derive"] }
-shellish_parse = "2.2.0"
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+enum_glob_use = "deny"
+unwrap_used = "warn"
+
+[lints]
+workspace = true
