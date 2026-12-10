@@ -1,9 +1,3 @@
-pub fn main() {
-    todo!();
-}
+mod piece;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn delete_later() {}
-}
+pub use piece::{Color, Piece, PieceKind};
