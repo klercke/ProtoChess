@@ -1,29 +1,27 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[must_use]
 pub enum Color {
     White,
     Black,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[must_use]
 pub enum PieceKind {
     Pawn,
-    Rook,
     Knight,
     Bishop,
+    Rook,
     Queen,
     King,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[must_use]
 pub struct Piece {
-    color: Color,
-    kind: PieceKind,
+    pub color: Color,
+    pub kind: PieceKind,
 }
 
 impl Color {
+    #[must_use]
     pub const fn opposite(self) -> Self {
         match self {
             Self::White => Self::Black,
