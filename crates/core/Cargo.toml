@@ -1,6 +1,6 @@
 [package]
 name = "protochess-core"
-version = "0.0.0"
+version = "0.1.0"
 description = "Chess rules, board representation, and move generation for ProtoChess"
 authors.workspace = true
 edition.workspace = true
