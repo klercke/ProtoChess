@@ -1,9 +1,5 @@
-pub fn main() {
-    todo!();
-}
+mod piece;
+mod square;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn delete_later() {}
-}
+pub use piece::{Color, Piece, PieceKind};
+pub use square::{File, Rank, Square};
