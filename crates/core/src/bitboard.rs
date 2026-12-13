@@ -14,6 +14,40 @@ impl Bitboard {
     /// A full `Bitboard` (all 1s).
     pub const FULL: Self = Self(u64::MAX);
 
+    /// The a-file.
+    pub const FILE_A: Self = Self(0x0101_0101_0101_0101);
+    /// The b-file.
+    pub const FILE_B: Self = Self(0x0202_0202_0202_0202);
+    /// The c-file.
+    pub const FILE_C: Self = Self(0x0404_0404_0404_0404);
+    /// The d-file.
+    pub const FILE_D: Self = Self(0x0808_0808_0808_0808);
+    /// The e-file.
+    pub const FILE_E: Self = Self(0x1010_1010_1010_1010);
+    /// The f-file.
+    pub const FILE_F: Self = Self(0x2020_2020_2020_2020);
+    /// The g-file.
+    pub const FILE_G: Self = Self(0x4040_4040_4040_4040);
+    /// The h-file.
+    pub const FILE_H: Self = Self(0x8080_8080_8080_8080);
+
+    /// The first rank.
+    pub const RANK_1: Self = Self(0x0000_0000_0000_00FF);
+    /// The second rank.
+    pub const RANK_2: Self = Self(0x0000_0000_0000_FF00);
+    /// The third rank.
+    pub const RANK_3: Self = Self(0x0000_0000_00FF_0000);
+    /// The fourth rank.
+    pub const RANK_4: Self = Self(0x0000_0000_FF00_0000);
+    /// The fifth rank.
+    pub const RANK_5: Self = Self(0x0000_00FF_0000_0000);
+    /// The sixth rank.
+    pub const RANK_6: Self = Self(0x0000_FF00_0000_0000);
+    /// The seventh rank.
+    pub const RANK_7: Self = Self(0x00FF_0000_0000_0000);
+    /// The eighth rank.
+    pub const RANK_8: Self = Self(0xFF00_0000_0000_0000);
+
     /// Converts a `Square` into a `Bitboard` with only that square's bit set.
     #[must_use]
     pub const fn from_square(square: Square) -> Self {
@@ -350,5 +384,46 @@ mod tests {
 1 X . . . . . . .
   a b c d e f g h";
         assert_eq!(board.to_string(), expected);
+    }
+
+    #[test]
+    fn file_and_rank_masks() {
+        let files = [
+            Bitboard::FILE_A,
+            Bitboard::FILE_B,
+            Bitboard::FILE_C,
+            Bitboard::FILE_D,
+            Bitboard::FILE_E,
+            Bitboard::FILE_F,
+            Bitboard::FILE_G,
+            Bitboard::FILE_H,
+        ];
+        let ranks = [
+            Bitboard::RANK_1,
+            Bitboard::RANK_2,
+            Bitboard::RANK_3,
+            Bitboard::RANK_4,
+            Bitboard::RANK_5,
+            Bitboard::RANK_6,
+            Bitboard::RANK_7,
+            Bitboard::RANK_8,
+        ];
+
+        for square in Square::ALL {
+            for (file, mask) in File::ALL.into_iter().zip(files) {
+                assert_eq!(
+                    mask.contains(square),
+                    square.file() == file,
+                    "{square} in {mask:?}"
+                );
+            }
+            for (rank, mask) in Rank::ALL.into_iter().zip(ranks) {
+                assert_eq!(
+                    mask.contains(square),
+                    square.rank() == rank,
+                    "{square} in {mask:?}"
+                );
+            }
+        }
     }
 }
