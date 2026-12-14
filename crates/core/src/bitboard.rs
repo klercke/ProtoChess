@@ -93,7 +93,7 @@ impl From<Square> for Bitboard {
 
 impl fmt::Display for Bitboard {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for &rank in Rank::ALL.iter().rev() {
+        for rank in Rank::ALL.into_iter().rev() {
             write!(f, "{}", rank.to_char())?;
             for file in File::ALL {
                 let square = Square::new(file, rank);
