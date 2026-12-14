@@ -69,7 +69,20 @@
             }
           ) { };
 
-          staticOnly = lib.optionalAttrs (system == "x86_64-linux") { inherit protochess-static; };
+          image = pkgs.dockerTools.buildLayeredImage {
+            name = "ghcr.io/klercke/protochess";
+            tag = protochess-static.version;
+            config = {
+              Entrypoint = [ "${protochess-static}/bin/protochess" ];
+              User = "65534:65534";
+              Labels = {
+                "org.opencontainers.image.source" = "https://github.com/klercke/ProtoChess";
+                "org.opencontainers.image.licenses" = "AGPL-3.0-or-later";
+              };
+            };
+          };
+
+          staticOnly = lib.optionalAttrs (system == "x86_64-linux") { inherit protochess-static image; };
         in
         {
           _module.args.pkgs = import inputs.nixpkgs {
