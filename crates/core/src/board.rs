@@ -56,7 +56,6 @@ impl Board {
     /// Places `piece` on `square`.
     ///
     /// The square must be empty, but this is only checked in debug builds.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by FEN parsing in #14"))]
     pub(crate) fn put(&mut self, square: Square, piece: Piece) {
         debug_assert!(
             !self.occupied().contains(square),
@@ -72,7 +71,10 @@ impl Board {
     }
 
     /// Removes and returns the piece on `square`, if any.
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by FEN parsing in #14"))]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "used by move generation in v0.2")
+    )]
     pub(crate) fn remove(&mut self, square: Square) -> Option<Piece> {
         let piece = self.piece_at(square)?;
 
