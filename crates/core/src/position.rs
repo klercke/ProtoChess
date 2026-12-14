@@ -57,6 +57,25 @@ pub struct Position {
 }
 
 impl Position {
+    /// Creates a `Position` from its parts.
+    pub(crate) const fn new(
+        board: Board,
+        side_to_move: Color,
+        castling_rights: CastlingRights,
+        en_passant_target: Option<Square>,
+        halfmove_clock: u16,
+        fullmove_number: u16,
+    ) -> Self {
+        Self {
+            board,
+            side_to_move,
+            castling_rights,
+            en_passant_target,
+            halfmove_clock,
+            fullmove_number,
+        }
+    }
+
     /// Returns a reference to `self`'s `Board`.
     #[must_use]
     pub const fn board(&self) -> &Board {
