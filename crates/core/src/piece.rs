@@ -30,6 +30,17 @@ pub enum PieceKind {
     King,
 }
 
+impl PieceKind {
+    pub const ALL: [Self; 6] = [
+        Self::Pawn,
+        Self::Knight,
+        Self::Bishop,
+        Self::Rook,
+        Self::Queen,
+        Self::King,
+    ];
+}
+
 /// A piece of a specific color, such as a white queen or black knight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Piece {
