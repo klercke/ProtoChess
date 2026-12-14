@@ -9,8 +9,8 @@ publish.workspace = true
 repository.workspace = true
 
 [dependencies]
-#clap = { version = "4.5.27", features = ["color", "derive"] }
-#protochess-core = { path = "crates/core" }
+clap = { version = "4.6.10", features = ["color", "derive"] }
+protochess-core = { path = "crates/core" }
 
 [workspace]
 members = ["crates/core"]

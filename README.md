@@ -3,12 +3,12 @@
   ProtoChess
 </h1>
 
-<!-- One-line tagline: what it is (chess game and engine, Rust). -->
+My chess game and engine written in Rust.
 
 > [!IMPORTANT]
 > This project was left unfinished due to increasing technical debt.
 > The project has been re-initialized and is currently being rewritten.
-> It does not currently run.
+> It currently only implements a basic chess library and FEN parsing.
 
 [![REUSE status](https://api.reuse.software/badge/github.com/klercke/ProtoChess)](https://api.reuse.software/info/github.com/klercke/ProtoChess)
 [![CI](https://github.com/klercke/ProtoChess/actions/workflows/ci.yml/badge.svg)](https://github.com/klercke/ProtoChess/actions/workflows/ci.yml)

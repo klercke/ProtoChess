@@ -1,6 +1,8 @@
 //! A representation of a chess board.
 
-use crate::{Bitboard, Color, Piece, PieceKind, Square};
+use std::fmt;
+
+use crate::{Bitboard, Color, File, Piece, PieceKind, Rank, Square};
 
 /// Represents all of the pieces on a given chess board.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -107,6 +109,24 @@ impl Board {
         }
 
         seen == self.occupied()
+    }
+}
+
+impl fmt::Display for Board {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for rank in Rank::ALL.into_iter().rev() {
+            write!(f, "{}", rank.to_char())?;
+            for file in File::ALL {
+                let square = Square::new(file, rank);
+
+                let marker = self.piece_at(square).map_or('.', Piece::to_char);
+
+                write!(f, " {marker}")?;
+            }
+            writeln!(f)?;
+        }
+
+        write!(f, "  a b c d e f g h")
     }
 }
 
@@ -315,5 +335,66 @@ mod tests {
                 kind: PieceKind::Bishop,
             },
         );
+    }
+
+    #[test]
+    fn display_empty() {
+        let expected = "\
+8 . . . . . . . .
+7 . . . . . . . .
+6 . . . . . . . .
+5 . . . . . . . .
+4 . . . . . . . .
+3 . . . . . . . .
+2 . . . . . . . .
+1 . . . . . . . .
+  a b c d e f g h";
+        assert_eq!(Board::default().to_string(), expected);
+    }
+
+    #[test]
+    fn display_startpos() {
+        let expected = "\
+8 r n b q k b n r
+7 p p p p p p p p
+6 . . . . . . . .
+5 . . . . . . . .
+4 . . . . . . . .
+3 . . . . . . . .
+2 P P P P P P P P
+1 R N B Q K B N R
+  a b c d e f g h";
+        assert_eq!(crate::Position::startpos().board().to_string(), expected);
+    }
+
+    #[test]
+    fn display_orientation() {
+        let mut board = Board::default();
+        board.put(
+            Square::A1,
+            Piece {
+                color: Color::White,
+                kind: PieceKind::Rook,
+            },
+        );
+        board.put(
+            Square::H8,
+            Piece {
+                color: Color::Black,
+                kind: PieceKind::King,
+            },
+        );
+
+        let expected = "\
+8 . . . . . . . k
+7 . . . . . . . .
+6 . . . . . . . .
+5 . . . . . . . .
+4 . . . . . . . .
+3 . . . . . . . .
+2 . . . . . . . .
+1 R . . . . . . .
+  a b c d e f g h";
+        assert_eq!(board.to_string(), expected);
     }
 }
