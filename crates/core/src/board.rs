@@ -1,0 +1,317 @@
+//! A representation of a chess board.
+
+use crate::{Bitboard, Color, Piece, PieceKind, Square};
+
+/// Represents all of the pieces on a given chess board.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Board {
+    pieces: [Bitboard; 6],
+    colors: [Bitboard; 2],
+}
+
+impl Board {
+    /// Returns a `Bitboard` containing all pieces of a given kind for both sides.
+    #[must_use]
+    pub const fn by_kind(&self, kind: PieceKind) -> Bitboard {
+        self.pieces[kind as usize]
+    }
+
+    /// Returns a `Bitboard` containing all pieces of all kinds for a given side.
+    #[must_use]
+    pub const fn by_color(&self, color: Color) -> Bitboard {
+        self.colors[color as usize]
+    }
+
+    /// Returns a `Bitboard` containing all pieces of a given kind for a given side.
+    #[must_use]
+    pub const fn by_piece(&self, color: Color, kind: PieceKind) -> Bitboard {
+        Bitboard(self.pieces[kind as usize].0 & self.colors[color as usize].0)
+    }
+
+    /// Returns a `Bitboard` containing all occupied squares.
+    #[must_use]
+    pub const fn occupied(&self) -> Bitboard {
+        Bitboard(self.colors[Color::White as usize].0 | self.colors[Color::Black as usize].0)
+    }
+
+    /// Returns the `Piece` occupying `square`, if any.
+    #[must_use]
+    pub fn piece_at(&self, square: Square) -> Option<Piece> {
+        if !self.occupied().contains(square) {
+            return None;
+        }
+
+        let color = if self.by_color(Color::White).contains(square) {
+            Color::White
+        } else {
+            Color::Black
+        };
+
+        PieceKind::ALL
+            .into_iter()
+            .find(|&kind| self.by_kind(kind).contains(square))
+            .map(|kind| Piece { color, kind })
+    }
+
+    /// Places `piece` on `square`.
+    ///
+    /// The square must be empty, but this is only checked in debug builds.
+    #[cfg_attr(not(test), expect(dead_code, reason = "used by FEN parsing in #14"))]
+    pub(crate) fn put(&mut self, square: Square, piece: Piece) {
+        debug_assert!(
+            !self.occupied().contains(square),
+            "{square} is already occupied"
+        );
+
+        let mask = Bitboard::from_square(square);
+
+        self.pieces[piece.kind as usize] |= mask;
+        self.colors[piece.color as usize] |= mask;
+
+        debug_assert!(self.is_consistent());
+    }
+
+    /// Removes and returns the piece on `square`, if any.
+    #[cfg_attr(not(test), expect(dead_code, reason = "used by FEN parsing in #14"))]
+    pub(crate) fn remove(&mut self, square: Square) -> Option<Piece> {
+        let piece = self.piece_at(square)?;
+
+        self.pieces[piece.kind as usize] = self.pieces[piece.kind as usize].without(square);
+        self.colors[piece.color as usize] = self.colors[piece.color as usize].without(square);
+
+        debug_assert!(self.is_consistent());
+
+        Some(piece)
+    }
+
+    /// Returns `true` if the piece and color bitboards agree with each other.
+    ///
+    /// The color boards must not overlap.
+    /// No two kind boards may overlap.
+    /// Every occupied square must have exactly one kind.
+    fn is_consistent(&self) -> bool {
+        if !(self.colors[Color::White as usize] & self.colors[Color::Black as usize]).is_empty() {
+            return false;
+        }
+
+        let mut seen = Bitboard::EMPTY;
+
+        for board in self.pieces {
+            if !(board & seen).is_empty() {
+                return false;
+            }
+
+            seen |= board;
+        }
+
+        seen == self.occupied()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_is_empty() {
+        let board = Board::default();
+
+        assert!(board.occupied().is_empty());
+
+        for square in Square::ALL {
+            assert!(board.piece_at(square).is_none());
+        }
+    }
+
+    #[test]
+    fn put_sets_piece() {
+        let mut board = Board::default();
+
+        let expected = Bitboard::from_square(Square::G1);
+
+        let piece = Piece {
+            color: Color::White,
+            kind: PieceKind::Knight,
+        };
+
+        board.put(Square::G1, piece);
+
+        assert_eq!(board.piece_at(Square::G1), Some(piece));
+        assert_eq!(board.by_kind(PieceKind::Knight), expected);
+        assert_eq!(board.by_color(Color::White), expected);
+        assert_eq!(board.occupied(), expected);
+        assert_eq!(board.by_piece(Color::White, PieceKind::Knight), expected);
+    }
+
+    #[test]
+    fn accessors_separate_kinds_and_colors() {
+        let mut board = Board::default();
+
+        board.put(
+            Square::B1,
+            Piece {
+                color: Color::White,
+                kind: PieceKind::Knight,
+            },
+        );
+        board.put(
+            Square::B8,
+            Piece {
+                color: Color::Black,
+                kind: PieceKind::Knight,
+            },
+        );
+        board.put(
+            Square::A1,
+            Piece {
+                color: Color::White,
+                kind: PieceKind::Rook,
+            },
+        );
+
+        assert_eq!(
+            board.by_kind(PieceKind::Knight),
+            Bitboard::EMPTY.with(Square::B1).with(Square::B8)
+        );
+        assert_eq!(
+            board.by_color(Color::White),
+            Bitboard::EMPTY.with(Square::B1).with(Square::A1)
+        );
+        assert_eq!(
+            board.by_piece(Color::White, PieceKind::Knight),
+            Bitboard::EMPTY.with(Square::B1)
+        );
+        assert_eq!(
+            board.occupied(),
+            Bitboard::EMPTY
+                .with(Square::B1)
+                .with(Square::A1)
+                .with(Square::B8)
+        );
+    }
+
+    #[test]
+    fn piece_at_finds_every_kind_and_color() {
+        for color in [Color::White, Color::Black] {
+            for kind in PieceKind::ALL {
+                let mut board = Board::default();
+                let piece = Piece { color, kind };
+
+                board.put(Square::E4, piece);
+
+                assert_eq!(board.piece_at(Square::E4), Some(piece));
+            }
+        }
+    }
+
+    #[test]
+    fn remove_returns_and_clears_piece() {
+        for color in [Color::White, Color::Black] {
+            for kind in PieceKind::ALL {
+                let mut board = Board::default();
+                let piece = Piece { color, kind };
+
+                board.put(Square::E4, piece);
+
+                assert_eq!(board.remove(Square::E4), Some(piece));
+                assert_eq!(board.piece_at(Square::E4), None);
+                assert_eq!(board, Board::default());
+            }
+        }
+    }
+
+    #[test]
+    fn remove_empty_square_returns_none() {
+        let mut board = Board::default();
+
+        board.put(
+            Square::G2,
+            Piece {
+                color: Color::White,
+                kind: PieceKind::Knight,
+            },
+        );
+        board.put(
+            Square::B4,
+            Piece {
+                color: Color::Black,
+                kind: PieceKind::Pawn,
+            },
+        );
+        board.put(
+            Square::D8,
+            Piece {
+                color: Color::Black,
+                kind: PieceKind::King,
+            },
+        );
+
+        let board_before = board;
+
+        assert_eq!(board.remove(Square::A1), None);
+        assert_eq!(board_before, board);
+    }
+
+    #[test]
+    fn is_consistent_detects_bad_boards() {
+        let mut board = Board::default();
+
+        let board_a1 = Bitboard::from_square(Square::A1);
+
+        assert!(board.is_consistent());
+
+        board.put(
+            Square::G3,
+            Piece {
+                color: Color::Black,
+                kind: PieceKind::Bishop,
+            },
+        );
+
+        assert!(board.is_consistent());
+
+        let mut board_overlapping_colors = Board::default();
+
+        board_overlapping_colors.colors[Color::White as usize] |= board_a1;
+        board_overlapping_colors.colors[Color::Black as usize] |= board_a1;
+        board_overlapping_colors.pieces[PieceKind::Pawn as usize] |= board_a1;
+
+        assert!(!board_overlapping_colors.is_consistent());
+
+        let mut board_overlapping_kinds = Board::default();
+
+        board_overlapping_kinds.colors[Color::White as usize] |= board_a1;
+        board_overlapping_kinds.pieces[PieceKind::King as usize] |= board_a1;
+        board_overlapping_kinds.pieces[PieceKind::Pawn as usize] |= board_a1;
+
+        assert!(!board_overlapping_kinds.is_consistent());
+
+        let mut board_color_no_kind = Board::default();
+
+        board_color_no_kind.colors[Color::White as usize] |= board_a1;
+
+        assert!(!board_color_no_kind.is_consistent());
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "already occupied")]
+    fn put_on_occupied_square_panics() {
+        let mut board = Board::default();
+
+        board.put(
+            Square::F6,
+            Piece {
+                color: Color::White,
+                kind: PieceKind::Queen,
+            },
+        );
+        board.put(
+            Square::F6,
+            Piece {
+                color: Color::White,
+                kind: PieceKind::Bishop,
+            },
+        );
+    }
+}

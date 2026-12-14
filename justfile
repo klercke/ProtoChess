@@ -13,7 +13,7 @@ check:
   cargo check
 
 test:
-  cargo nextest run
+  cargo nextest run --no-fail-fast
 
 build:
   cargo build --release
