@@ -1,1 +1,15 @@
 # Changelog
+
+## 0.1.0 (2026-12-14)
+
+
+### Features
+
+* **cli:** add show subcommand ([#22](https://github.com/klercke/ProtoChess/issues/22)) ([ade5e63](https://github.com/klercke/ProtoChess/commit/ade5e638c610a0da7335e5c17149424d333a7764)), closes [#15](https://github.com/klercke/ProtoChess/issues/15)
+* **core:** add bitboard type ([#18](https://github.com/klercke/ProtoChess/issues/18)) ([d6845a8](https://github.com/klercke/ProtoChess/commit/d6845a81bd9c570b6764493ab90eb4c415aec7ec)), closes [#11](https://github.com/klercke/ProtoChess/issues/11)
+* **core:** add board and position types ([#20](https://github.com/klercke/ProtoChess/issues/20)) ([504dde2](https://github.com/klercke/ProtoChess/commit/504dde2a9db8d15083a8984fe3451ed15f1995dc)), closes [#13](https://github.com/klercke/ProtoChess/issues/13)
+* **core:** add color, piece, and square types ([#16](https://github.com/klercke/ProtoChess/issues/16)) ([0b25671](https://github.com/klercke/ProtoChess/commit/0b256717eabdb83d4a76cbea7e2099d1bc6bdec8)), closes [#10](https://github.com/klercke/ProtoChess/issues/10)
+* **core:** add FEN parsing and output ([#21](https://github.com/klercke/ProtoChess/issues/21)) ([778aa01](https://github.com/klercke/ProtoChess/commit/778aa01995947ac53ff3336c86126eae97336c93)), closes [#14](https://github.com/klercke/ProtoChess/issues/14)
+* **core:** add knight, king, and pawn attack tables ([#19](https://github.com/klercke/ProtoChess/issues/19)) ([98cd87e](https://github.com/klercke/ProtoChess/commit/98cd87ec7665af01877c250cbc8731e2df19e3ea)), closes [#12](https://github.com/klercke/ProtoChess/issues/12)
+
+## Changelog
