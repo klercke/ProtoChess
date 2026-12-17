@@ -2,6 +2,7 @@ pub mod attacks;
 mod bitboard;
 mod board;
 mod fen;
+mod moves;
 mod piece;
 mod position;
 mod square;
