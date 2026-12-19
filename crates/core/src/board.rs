@@ -73,10 +73,6 @@ impl Board {
     }
 
     /// Removes and returns the piece on `square`, if any.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "used by move generation in v0.2")
-    )]
     pub(crate) fn remove(&mut self, square: Square) -> Option<Piece> {
         let piece = self.piece_at(square)?;
 
