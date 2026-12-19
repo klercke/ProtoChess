@@ -14,5 +14,5 @@ pub use fen::{FenError, STARTPOS};
 pub use movegen::pseudo_legal_moves;
 pub use moves::{Move, MoveKind, UciMoveError};
 pub use piece::{Color, Piece, PieceKind};
-pub use position::{CastlingRights, Position};
+pub use position::{CastlingRights, MakeMoveError, Position};
 pub use square::{File, Rank, Square};
