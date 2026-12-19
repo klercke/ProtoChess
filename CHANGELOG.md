@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0](https://github.com/klercke/ProtoChess/compare/v0.1.0...v0.2.0) (2026-12-19)
+
+
+### Features
+
+* **core:** add move application to position ([#34](https://github.com/klercke/ProtoChess/issues/34)) ([d7fdcab](https://github.com/klercke/ProtoChess/commit/d7fdcab352f231985009656b8ebaa426a2446dba)), closes [#27](https://github.com/klercke/ProtoChess/issues/27)
+* **core:** add move type ([#32](https://github.com/klercke/ProtoChess/issues/32)) ([deaa4d8](https://github.com/klercke/ProtoChess/commit/deaa4d8c4dd599b8dfbd1abaa50129aa3ea479d8)), closes [#25](https://github.com/klercke/ProtoChess/issues/25)
+* **core:** add pseudo-legal move generation ([#33](https://github.com/klercke/ProtoChess/issues/33)) ([281df15](https://github.com/klercke/ProtoChess/commit/281df155fb5e75b14295d288bc07245305cc1130)), closes [#26](https://github.com/klercke/ProtoChess/issues/26)
+* **core:** add slider attacks ([#30](https://github.com/klercke/ProtoChess/issues/30)) ([d866aee](https://github.com/klercke/ProtoChess/commit/d866aee91b2edb0f4c78b199ea7737d23024130b)), closes [#24](https://github.com/klercke/ProtoChess/issues/24)
+
 ## 0.1.0 (2026-12-14)
 
 
