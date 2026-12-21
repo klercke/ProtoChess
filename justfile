@@ -21,3 +21,6 @@ build:
 run:
   cargo run --release
 
+coverage:
+  cargo llvm-cov nextest --workspace --html --open
+
