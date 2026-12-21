@@ -111,6 +111,7 @@
               commonArgs
               // {
                 inherit cargoArtifacts;
+                cargoNextestExtraArgs = "--run-ignored all";
               }
             );
 

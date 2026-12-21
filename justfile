@@ -24,3 +24,6 @@ run:
 coverage:
   cargo llvm-cov nextest --workspace --html --open
 
+test-deep:
+  cargo nextest run --workspace --run-ignored all
+
