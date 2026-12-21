@@ -1,7 +1,7 @@
 //! Generates pseudo-legal moves for all (friendly) pieces in a position.
 
 use crate::{
-    Bitboard, CastlingRights, Color, Move, MoveKind, PieceKind, Position, Square, attacks,
+    Bitboard, Board, CastlingRights, Color, Move, MoveKind, PieceKind, Position, Square, attacks,
 };
 
 /// All of the information needed to construct a castling `Move`.
@@ -261,6 +261,90 @@ pub fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
     moves
 }
 
+/// Checks if a square is being attacked on `Board` by checking to see, for each piece kind, if a
+/// piece of that kind was on `square`, would it be attacking a piece of that kind owned by `by`?
+#[must_use]
+pub fn is_attacked(board: &Board, square: Square, by: Color) -> bool {
+    let occupied = board.occupied();
+
+    // This very ugly block is basically checking "if we had a [piece kind] on `square`, would it be
+    // attacking a piece of the same kind owned by `by`?" and returning early if any of those are a
+    // yes.
+    // This works because attacks are symmetric (other than pawns, which is why we use our pawn
+    // attack table, not `by`'s).
+    !(attacks::pawn_attacks(by.opposite(), square) & board.by_piece(by, PieceKind::Pawn)).is_empty()
+        || !(attacks::knight_attacks(square) & board.by_piece(by, PieceKind::Knight)).is_empty()
+        || !(attacks::king_attacks(square) & board.by_piece(by, PieceKind::King)).is_empty()
+        || !(attacks::bishop_attacks(square, occupied)
+            & (board.by_piece(by, PieceKind::Bishop) | board.by_piece(by, PieceKind::Queen)))
+        .is_empty()
+        || !(attacks::rook_attacks(square, occupied)
+            & (board.by_piece(by, PieceKind::Rook) | board.by_piece(by, PieceKind::Queen)))
+        .is_empty()
+}
+
+/// Checks if `mv` is legal from `position`.
+fn is_legal(position: &Position, mv: Move) -> bool {
+    let board = position.board();
+    let mover = position.side_to_move();
+    let them = mover.opposite();
+
+    // Check castling before applying the `Move`.
+    if mv.kind == MoveKind::Castle {
+        // First, check if king is currently in check.
+        if is_attacked(board, mv.from, them) {
+            return false;
+        }
+
+        // Second, check if the king moves through check.
+        let Some(midpoint) = Square::from_index(u8::midpoint(mv.to.to_index(), mv.from.to_index()))
+        else {
+            // All valid castle positions will produce a valid midpoint square.
+            return false;
+        };
+        if is_attacked(board, midpoint, them) {
+            return false;
+        }
+
+        // The third check (is the king moving into check) is covered below.
+    }
+
+    // Try to apply the `Move` to the `Position`.
+    // An error panics in debug builds, but this state shouldn't be reachable during a
+    // normal game, so if a `Move` can't be applied, just return false (not legal).
+    let try_next = position.make_move(mv);
+    debug_assert!(try_next.is_ok(), "error on move {mv}: {try_next:?}");
+    let Ok(next) = try_next else { return false };
+
+    // Get the king's square.
+    // There should only be one per color per board, so the `iter.next()` will return the
+    // king's square.
+    let Some(king_square) = next
+        .board()
+        .by_piece(mover, PieceKind::King)
+        .into_iter()
+        .next()
+    else {
+        // If there is no king, the king isn't technically in check.
+        return true;
+    };
+
+    // Finally, return false if the king is in check.
+    !is_attacked(next.board(), king_square, them)
+}
+
+/// Generates a `Vec` containing all legal moves for a given `Position`.
+/// This first runs `pseudo_legal_moves()`, then runs each move through a legality filter.
+#[must_use]
+pub fn legal_moves(position: &Position) -> Vec<Move> {
+    let mut candidates = pseudo_legal_moves(position);
+
+    // Remove any moves that are illegal.
+    candidates.retain(|&mv| is_legal(position, mv));
+
+    candidates
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -435,5 +519,222 @@ mod tests {
         let position: Position = fen.parse().unwrap();
 
         assert_eq!(pseudo_legal_moves(&position).len(), 48);
+    }
+
+    /// Returns the UCI strings of every legal move in `fen`, sorted.
+    fn legal(fen: &str) -> Vec<String> {
+        let position: Position = fen.parse().unwrap();
+        let mut moves: Vec<String> = legal_moves(&position)
+            .into_iter()
+            .map(|mv| mv.to_string())
+            .collect();
+        moves.sort();
+        moves
+    }
+
+    /// Returns the UCI strings of every legal move from `from` in `fen`, sorted.
+    fn legal_from(fen: &str, from: Square) -> Vec<String> {
+        let prefix = from.to_string();
+        legal(fen)
+            .into_iter()
+            .filter(|uci| uci.starts_with(&prefix))
+            .collect()
+    }
+
+    /// Returns the UCI strings of every legal castling move in `fen`, sorted.
+    fn legal_castles(fen: &str) -> Vec<String> {
+        let position: Position = fen.parse().unwrap();
+        let mut moves: Vec<String> = legal_moves(&position)
+            .into_iter()
+            .filter(|mv| mv.kind == MoveKind::Castle)
+            .map(|mv| mv.to_string())
+            .collect();
+        moves.sort();
+        moves
+    }
+
+    /// Returns whether `square` is attacked by `by` in `fen`.
+    fn attacked(fen: &str, square: Square, by: Color) -> bool {
+        let position: Position = fen.parse().unwrap();
+        is_attacked(position.board(), square, by)
+    }
+
+    #[test]
+    fn pawns_attack_diagonally_forward() {
+        let fen = "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::D5, Color::White));
+        assert!(attacked(fen, Square::F5, Color::White));
+        assert!(!attacked(fen, Square::D3, Color::White));
+        assert!(attacked(fen, Square::D4, Color::Black));
+        assert!(attacked(fen, Square::F4, Color::Black));
+        assert!(!attacked(fen, Square::D6, Color::Black));
+    }
+
+    #[test]
+    fn knights_and_kings_attack() {
+        let fen = "4k3/8/8/8/3N4/8/8/4K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::E6, Color::White));
+        assert!(!attacked(fen, Square::D5, Color::White));
+        assert!(attacked(fen, Square::D2, Color::White));
+        assert!(attacked(fen, Square::D7, Color::Black));
+        assert!(!attacked(fen, Square::E6, Color::Black));
+    }
+
+    #[test]
+    fn sliders_attack_along_lines() {
+        let fen = "4k3/8/8/8/3Q4/8/1B6/R3K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::A8, Color::White));
+        assert!(attacked(fen, Square::H8, Color::White));
+        assert!(attacked(fen, Square::H4, Color::White));
+        assert!(attacked(fen, Square::G7, Color::White));
+        assert!(attacked(fen, Square::A3, Color::White));
+        assert!(!attacked(fen, Square::H5, Color::White));
+    }
+
+    #[test]
+    fn blocked_slider_does_not_attack() {
+        let fen = "4k3/8/8/8/8/8/P7/R3K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::A2, Color::White));
+        assert!(!attacked(fen, Square::A3, Color::White));
+        assert!(!attacked(fen, Square::A8, Color::White));
+    }
+
+    #[test]
+    fn startpos_has_20_legal_moves() {
+        assert_eq!(legal_moves(&Position::startpos()).len(), 20);
+    }
+
+    #[test]
+    fn known_positions_have_correct_move_counts() {
+        let cases = [
+            (
+                "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+                48,
+            ),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 14),
+            (
+                "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+                6,
+            ),
+            (
+                "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+                44,
+            ),
+            (
+                "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+                46,
+            ),
+        ];
+
+        for (fen, expected) in cases {
+            let position: Position = fen.parse().unwrap();
+            assert_eq!(legal_moves(&position).len(), expected, "{fen}");
+        }
+    }
+
+    #[test]
+    fn pinned_piece_cannot_leave_pin() {
+        let fen = "4r2k/8/8/8/8/8/4N3/4K3 w - - 0 1";
+
+        assert_eq!(legal_from(fen, Square::E2), NO_MOVES);
+    }
+
+    #[test]
+    fn pinned_slider_moves_along_pin() {
+        let fen = "4r2k/8/8/8/8/8/4R3/4K3 w - - 0 1";
+        let expected = ["e2e3", "e2e4", "e2e5", "e2e6", "e2e7", "e2e8"];
+
+        assert_eq!(legal_from(fen, Square::E2), expected);
+    }
+
+    #[test]
+    fn check_must_be_answered() {
+        let fen = "4r2k/8/8/8/8/8/3B4/4K3 w - - 0 1";
+        let expected = ["d2e3", "e1d1", "e1f1", "e1f2"];
+
+        assert_eq!(legal(fen), expected);
+    }
+
+    #[test]
+    fn king_cannot_retreat_along_checking_ray() {
+        let fen = "4r2k/8/8/8/4K3/8/8/8 w - - 0 1";
+        let expected = ["e4d3", "e4d4", "e4d5", "e4f3", "e4f4", "e4f5"];
+
+        assert_eq!(legal(fen), expected);
+    }
+
+    #[test]
+    fn kings_cannot_touch() {
+        let fen = "8/8/8/4k3/8/4K3/8/8 w - - 0 1";
+        let expected = ["e3d2", "e3d3", "e3e2", "e3f2", "e3f3"];
+
+        assert_eq!(legal(fen), expected);
+    }
+
+    #[test]
+    fn castling_when_unattacked() {
+        let fen = "7k/8/8/8/8/8/8/R3K2R w KQ - 0 1";
+
+        assert_eq!(legal_castles(fen), ["e1c1", "e1g1"]);
+    }
+
+    #[test]
+    fn cannot_castle_out_of_check() {
+        let fen = "4r2k/8/8/8/8/8/8/R3K2R w KQ - 0 1";
+
+        assert_eq!(legal_castles(fen), NO_MOVES);
+    }
+
+    #[test]
+    fn cannot_castle_through_check() {
+        let fen = "5r1k/8/8/8/8/8/8/R3K2R w KQ - 0 1";
+
+        assert_eq!(legal_castles(fen), ["e1c1"]);
+    }
+
+    #[test]
+    fn cannot_castle_into_check() {
+        let fen = "2r4k/8/8/8/8/8/8/R3K2R w KQ - 0 1";
+
+        assert_eq!(legal_castles(fen), ["e1g1"]);
+    }
+
+    #[test]
+    fn queenside_castle_allows_attacked_b_file() {
+        let fen = "1r5k/8/8/8/8/8/8/R3K2R w KQ - 0 1";
+
+        assert_eq!(legal_castles(fen), ["e1c1", "e1g1"]);
+    }
+
+    #[test]
+    fn black_cannot_castle_through_check() {
+        let fen = "r3k2r/8/8/8/8/8/8/3RK3 b kq - 0 1";
+
+        assert_eq!(legal_castles(fen), ["e8g8"]);
+    }
+
+    #[test]
+    fn en_passant_cannot_expose_king() {
+        let fen = "8/8/8/KPp4r/8/8/8/7k w - c6 0 1";
+
+        assert_eq!(legal_from(fen, Square::B5), ["b5b6"]);
+    }
+
+    #[test]
+    fn checkmate_has_no_moves() {
+        let fen = "R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1";
+
+        assert_eq!(legal(fen), NO_MOVES);
+    }
+
+    #[test]
+    fn stalemate_has_no_moves() {
+        let fen = "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1";
+
+        assert_eq!(legal(fen), NO_MOVES);
     }
 }
