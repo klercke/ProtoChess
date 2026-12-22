@@ -302,6 +302,20 @@ impl Position {
 
         Ok(next)
     }
+
+    /// Checks if the side to move's king is in check.
+    #[must_use]
+    pub fn in_check(&self) -> bool {
+        let us = self.side_to_move;
+        let them = us.opposite();
+
+        let Some(king_square) = self.board.king_square(us) else {
+            // If there is no king, the king isn't technically in check.
+            return false;
+        };
+
+        self.board.is_attacked(king_square, them)
+    }
 }
 
 #[cfg(test)]
@@ -572,5 +586,26 @@ mod tests {
             no_rook.make_move(kingside_castle),
             Err(MakeMoveError::InvalidCastle(Square::E1))
         );
+    }
+
+    #[test]
+    fn in_check_when_king_attacked() {
+        let position: Position = "4k3/8/8/8/8/8/8/4K2r w - - 0 1".parse().unwrap();
+
+        assert!(position.in_check());
+    }
+
+    #[test]
+    fn not_in_check_at_startpos() {
+        let position = Position::startpos();
+
+        assert!(!position.in_check());
+    }
+
+    #[test]
+    fn in_check_only_considers_side_to_move() {
+        let position: Position = "4k2R/8/8/8/8/8/8/4K3 w - - 0 1".parse().unwrap();
+
+        assert!(!position.in_check());
     }
 }

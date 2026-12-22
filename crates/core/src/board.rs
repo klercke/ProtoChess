@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::{Bitboard, Color, File, Piece, PieceKind, Rank, Square};
+use crate::{Bitboard, Color, File, Piece, PieceKind, Rank, Square, attacks};
 
 /// Represents all of the pieces on a given chess board.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -106,6 +106,39 @@ impl Board {
 
         seen == self.occupied()
     }
+
+    /// Checks if a square is being attacked by checking to see, for each piece kind, if a
+    /// piece of that kind was on `square`, would it be attacking a piece of that kind owned by
+    /// `by`?
+    #[must_use]
+    pub fn is_attacked(&self, square: Square, by: Color) -> bool {
+        let occupied = self.occupied();
+
+        // This very ugly block is basically checking "if we had a [piece kind] on `square`, would
+        // it be attacking a piece of the same kind owned by `by`?" and returning early if any of
+        // those are a yes.
+        // This works because attacks are symmetric (other than pawns, which is why we use the
+        // opposite color's pawn attack table).
+        !(attacks::pawn_attacks(by.opposite(), square) & self.by_piece(by, PieceKind::Pawn))
+            .is_empty()
+            || !(attacks::knight_attacks(square) & self.by_piece(by, PieceKind::Knight)).is_empty()
+            || !(attacks::king_attacks(square) & self.by_piece(by, PieceKind::King)).is_empty()
+            || !(attacks::bishop_attacks(square, occupied)
+                & (self.by_piece(by, PieceKind::Bishop) | self.by_piece(by, PieceKind::Queen)))
+            .is_empty()
+            || !(attacks::rook_attacks(square, occupied)
+                & (self.by_piece(by, PieceKind::Rook) | self.by_piece(by, PieceKind::Queen)))
+            .is_empty()
+    }
+
+    /// Returns the `Square` holding `color`'s king.
+    #[must_use]
+    pub fn king_square(&self, color: Color) -> Option<Square> {
+        // Get the king's square.
+        // There should only be one per color per board, so the `iter.next()` will return the
+        // king's square.
+        self.by_piece(color, PieceKind::King).into_iter().next()
+    }
 }
 
 impl fmt::Display for Board {
@@ -128,6 +161,8 @@ impl fmt::Display for Board {
 
 #[cfg(test)]
 mod tests {
+    use crate::Position;
+
     use super::*;
 
     #[test]
@@ -392,5 +427,55 @@ mod tests {
 1 R . . . . . . .
   a b c d e f g h";
         assert_eq!(board.to_string(), expected);
+    }
+
+    /// Returns whether `square` is attacked by `by` in `fen`.
+    fn attacked(fen: &str, square: Square, by: Color) -> bool {
+        let position: Position = fen.parse().unwrap();
+        position.board().is_attacked(square, by)
+    }
+
+    #[test]
+    fn pawns_attack_diagonally_forward() {
+        let fen = "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::D5, Color::White));
+        assert!(attacked(fen, Square::F5, Color::White));
+        assert!(!attacked(fen, Square::D3, Color::White));
+        assert!(attacked(fen, Square::D4, Color::Black));
+        assert!(attacked(fen, Square::F4, Color::Black));
+        assert!(!attacked(fen, Square::D6, Color::Black));
+    }
+
+    #[test]
+    fn knights_and_kings_attack() {
+        let fen = "4k3/8/8/8/3N4/8/8/4K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::E6, Color::White));
+        assert!(!attacked(fen, Square::D5, Color::White));
+        assert!(attacked(fen, Square::D2, Color::White));
+        assert!(attacked(fen, Square::D7, Color::Black));
+        assert!(!attacked(fen, Square::E6, Color::Black));
+    }
+
+    #[test]
+    fn sliders_attack_along_lines() {
+        let fen = "4k3/8/8/8/3Q4/8/1B6/R3K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::A8, Color::White));
+        assert!(attacked(fen, Square::H8, Color::White));
+        assert!(attacked(fen, Square::H4, Color::White));
+        assert!(attacked(fen, Square::G7, Color::White));
+        assert!(attacked(fen, Square::A3, Color::White));
+        assert!(!attacked(fen, Square::H5, Color::White));
+    }
+
+    #[test]
+    fn blocked_slider_does_not_attack() {
+        let fen = "4k3/8/8/8/8/8/P7/R3K3 w - - 0 1";
+
+        assert!(attacked(fen, Square::A2, Color::White));
+        assert!(!attacked(fen, Square::A3, Color::White));
+        assert!(!attacked(fen, Square::A8, Color::White));
     }
 }
