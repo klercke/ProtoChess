@@ -1,7 +1,7 @@
 //! Generates pseudo-legal moves for all (friendly) pieces in a position.
 
 use crate::{
-    Bitboard, Board, CastlingRights, Color, Move, MoveKind, PieceKind, Position, Square, attacks,
+    Bitboard, CastlingRights, Color, Move, MoveKind, PieceKind, Position, Square, attacks,
 };
 
 /// All of the information needed to construct a castling `Move`.
@@ -261,28 +261,6 @@ pub fn pseudo_legal_moves(position: &Position) -> Vec<Move> {
     moves
 }
 
-/// Checks if a square is being attacked on `Board` by checking to see, for each piece kind, if a
-/// piece of that kind was on `square`, would it be attacking a piece of that kind owned by `by`?
-#[must_use]
-pub fn is_attacked(board: &Board, square: Square, by: Color) -> bool {
-    let occupied = board.occupied();
-
-    // This very ugly block is basically checking "if we had a [piece kind] on `square`, would it be
-    // attacking a piece of the same kind owned by `by`?" and returning early if any of those are a
-    // yes.
-    // This works because attacks are symmetric (other than pawns, which is why we use our pawn
-    // attack table, not `by`'s).
-    !(attacks::pawn_attacks(by.opposite(), square) & board.by_piece(by, PieceKind::Pawn)).is_empty()
-        || !(attacks::knight_attacks(square) & board.by_piece(by, PieceKind::Knight)).is_empty()
-        || !(attacks::king_attacks(square) & board.by_piece(by, PieceKind::King)).is_empty()
-        || !(attacks::bishop_attacks(square, occupied)
-            & (board.by_piece(by, PieceKind::Bishop) | board.by_piece(by, PieceKind::Queen)))
-        .is_empty()
-        || !(attacks::rook_attacks(square, occupied)
-            & (board.by_piece(by, PieceKind::Rook) | board.by_piece(by, PieceKind::Queen)))
-        .is_empty()
-}
-
 /// Checks if `mv` is legal from `position`.
 fn is_legal(position: &Position, mv: Move) -> bool {
     let board = position.board();
@@ -292,7 +270,7 @@ fn is_legal(position: &Position, mv: Move) -> bool {
     // Check castling before applying the `Move`.
     if mv.kind == MoveKind::Castle {
         // First, check if king is currently in check.
-        if is_attacked(board, mv.from, them) {
+        if board.is_attacked(mv.from, them) {
             return false;
         }
 
@@ -302,7 +280,7 @@ fn is_legal(position: &Position, mv: Move) -> bool {
             // All valid castle positions will produce a valid midpoint square.
             return false;
         };
-        if is_attacked(board, midpoint, them) {
+        if board.is_attacked(midpoint, them) {
             return false;
         }
 
@@ -317,20 +295,13 @@ fn is_legal(position: &Position, mv: Move) -> bool {
     let Ok(next) = try_next else { return false };
 
     // Get the king's square.
-    // There should only be one per color per board, so the `iter.next()` will return the
-    // king's square.
-    let Some(king_square) = next
-        .board()
-        .by_piece(mover, PieceKind::King)
-        .into_iter()
-        .next()
-    else {
+    let Some(king_square) = next.board().king_square(mover) else {
         // If there is no king, the king isn't technically in check.
         return true;
     };
 
     // Finally, return false if the king is in check.
-    !is_attacked(next.board(), king_square, them)
+    !next.board().is_attacked(king_square, them)
 }
 
 /// Generates a `Vec` containing all legal moves for a given `Position`.
@@ -551,56 +522,6 @@ mod tests {
             .collect();
         moves.sort();
         moves
-    }
-
-    /// Returns whether `square` is attacked by `by` in `fen`.
-    fn attacked(fen: &str, square: Square, by: Color) -> bool {
-        let position: Position = fen.parse().unwrap();
-        is_attacked(position.board(), square, by)
-    }
-
-    #[test]
-    fn pawns_attack_diagonally_forward() {
-        let fen = "4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1";
-
-        assert!(attacked(fen, Square::D5, Color::White));
-        assert!(attacked(fen, Square::F5, Color::White));
-        assert!(!attacked(fen, Square::D3, Color::White));
-        assert!(attacked(fen, Square::D4, Color::Black));
-        assert!(attacked(fen, Square::F4, Color::Black));
-        assert!(!attacked(fen, Square::D6, Color::Black));
-    }
-
-    #[test]
-    fn knights_and_kings_attack() {
-        let fen = "4k3/8/8/8/3N4/8/8/4K3 w - - 0 1";
-
-        assert!(attacked(fen, Square::E6, Color::White));
-        assert!(!attacked(fen, Square::D5, Color::White));
-        assert!(attacked(fen, Square::D2, Color::White));
-        assert!(attacked(fen, Square::D7, Color::Black));
-        assert!(!attacked(fen, Square::E6, Color::Black));
-    }
-
-    #[test]
-    fn sliders_attack_along_lines() {
-        let fen = "4k3/8/8/8/3Q4/8/1B6/R3K3 w - - 0 1";
-
-        assert!(attacked(fen, Square::A8, Color::White));
-        assert!(attacked(fen, Square::H8, Color::White));
-        assert!(attacked(fen, Square::H4, Color::White));
-        assert!(attacked(fen, Square::G7, Color::White));
-        assert!(attacked(fen, Square::A3, Color::White));
-        assert!(!attacked(fen, Square::H5, Color::White));
-    }
-
-    #[test]
-    fn blocked_slider_does_not_attack() {
-        let fen = "4k3/8/8/8/8/8/P7/R3K3 w - - 0 1";
-
-        assert!(attacked(fen, Square::A2, Color::White));
-        assert!(!attacked(fen, Square::A3, Color::White));
-        assert!(!attacked(fen, Square::A8, Color::White));
     }
 
     #[test]
