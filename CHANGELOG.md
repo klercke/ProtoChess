@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/klercke/ProtoChess/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* **core:** add game outcome detection ([4de2fb1](https://github.com/klercke/ProtoChess/commit/4de2fb1d9991fc97bce76b4183d06a350c729ac6))
+
 ## [0.2.0](https://github.com/klercke/ProtoChess/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
